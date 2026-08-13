@@ -1,0 +1,132 @@
+{
+  "$defs": {
+    "RecommendationType": {
+      "enum": [
+        "GROWTH",
+        "LEARNING_TEST"
+      ],
+      "title": "RecommendationType",
+      "type": "string"
+    },
+    "RejectedCandidate": {
+      "additionalProperties": false,
+      "properties": {
+        "action_id": {
+          "title": "Action Id",
+          "type": "string"
+        },
+        "reason_codes": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 5,
+          "minItems": 1,
+          "title": "Reason Codes",
+          "type": "array"
+        },
+        "explanation": {
+          "maxLength": 420,
+          "minLength": 10,
+          "title": "Explanation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action_id",
+        "reason_codes",
+        "explanation"
+      ],
+      "title": "RejectedCandidate",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "protocol_version": {
+      "const": "alfa-agent-v2.1",
+      "default": "alfa-agent-v2.1",
+      "title": "Protocol Version",
+      "type": "string"
+    },
+    "task": {
+      "const": "CRITIQUE_AND_EXPLAIN",
+      "default": "CRITIQUE_AND_EXPLAIN",
+      "title": "Task",
+      "type": "string"
+    },
+    "selected_action_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Selected Action Id"
+    },
+    "recommendation_type": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RecommendationType"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "headline": {
+      "maxLength": 160,
+      "minLength": 5,
+      "title": "Headline",
+      "type": "string"
+    },
+    "executive_summary": {
+      "maxLength": 700,
+      "minLength": 10,
+      "title": "Executive Summary",
+      "type": "string"
+    },
+    "why_this_option": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 5,
+      "minItems": 1,
+      "title": "Why This Option",
+      "type": "array"
+    },
+    "caveats": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 5,
+      "title": "Caveats",
+      "type": "array"
+    },
+    "next_step": {
+      "maxLength": 420,
+      "minLength": 5,
+      "title": "Next Step",
+      "type": "string"
+    },
+    "rejected_candidates": {
+      "items": {
+        "$ref": "#/$defs/RejectedCandidate"
+      },
+      "maxItems": 5,
+      "title": "Rejected Candidates",
+      "type": "array"
+    }
+  },
+  "required": [
+    "selected_action_id",
+    "recommendation_type",
+    "headline",
+    "executive_summary",
+    "why_this_option",
+    "next_step"
+  ],
+  "title": "CritiqueOutput",
+  "type": "object"
+}

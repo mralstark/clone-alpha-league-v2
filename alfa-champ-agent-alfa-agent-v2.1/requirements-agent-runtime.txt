@@ -1,0 +1,7 @@
+# Optional runtime for the returned Qwen3 PEFT adapter; default backend does not need it.
+transformers==4.57.1
+peft==0.17.1
+accelerate==1.11.0
+bitsandbytes==0.48.1
+torch==2.6.0
+safetensors>=0.4.3
