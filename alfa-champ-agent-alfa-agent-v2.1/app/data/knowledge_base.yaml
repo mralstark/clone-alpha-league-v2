@@ -1,0 +1,217 @@
+- id: margin-safety-v1
+  business_kind: all
+  sprint_id: null
+  title: Проверка маржи до запуска скидки
+  content: >-
+    Любая скидка или бонус сначала проверяется на contribution margin, лимит убытка
+    и неснижаемый остаток. Если даже до вероятностного расчёта действие делает
+    маржу отрицательной, его нельзя рекомендовать как безопасный эксперимент.
+  keywords: [маржа, скидка, бонус, убыток, резерв, безопасность]
+  source_name: Методика безопасных экспериментов Alfa-Liga MVP
+  source_type: SAFETY_RULE
+  confidence: 0.98
+
+- id: reversible-experiment-v1
+  business_kind: all
+  sprint_id: null
+  title: Малый обратимый эксперимент вместо большого запуска
+  content: >-
+    При высокой неопределённости действие ограничивается бюджетом и сроком,
+    заранее получает KPI и stop conditions. Масштабирование допустимо только после
+    фиксации фактического результата и пересчёта модели.
+  keywords: [эксперимент, тест, бюджет, срок, kpi, stop conditions, масштабирование]
+  source_name: Методика безопасных экспериментов Alfa-Liga MVP
+  source_type: METHOD
+  confidence: 0.95
+
+- id: horeca-morning-demand-v1
+  business_kind: horeca
+  sprint_id: MORNING_DISCOUNT
+  title: Скидка только в часы свободной мощности
+  content: >-
+    Для HoReCa скидку следует ограничивать слабыми часами. В расчёте нужны
+    утренняя загрузка, текущая маржа, доля затронутого оборота и вероятность
+    переполнения мощности. Общая скидка на весь день не эквивалентна такому тесту.
+  keywords: [кофейня, кафе, horeca, утро, загрузка, скидка, спрос]
+  source_name: Карта сценариев HoReCa Alfa-Liga MVP
+  source_type: METHOD
+  confidence: 0.88
+
+- id: horeca-repeat-v1
+  business_kind: horeca
+  sprint_id: REPEAT_BONUS
+  title: Бонус за следующий визит вместо общей скидки
+  content: >-
+    При отставании repeat rate от сопоставимой группы ограниченный бонус за
+    следующую покупку лучше направлен на удержание, чем скидка всем клиентам.
+    Стоимость погашенных бонусов должна учитываться отдельно от прироста продаж.
+  keywords: [повторные покупки, retention, возврат, бонус, repeat rate, лояльность]
+  source_name: Карта сценариев HoReCa Alfa-Liga MVP
+  source_type: METHOD
+  confidence: 0.86
+
+- id: horeca-bundle-v1
+  business_kind: horeca
+  sprint_id: PRODUCT_BUNDLE
+  title: Набор для роста среднего чека
+  content: >-
+    Набор из комплементарных товаров проверяется как отдельный ограниченный оффер.
+    Важны средний чек, доля затронутых заказов, скидка набора и риск роста списаний.
+  keywords: [набор, комбо, кофе, выпечка, средний чек, списания]
+  source_name: Карта сценариев HoReCa Alfa-Liga MVP
+  source_type: METHOD
+  confidence: 0.82
+
+- id: paid-traffic-test-v1
+  business_kind: all
+  sprint_id: MICRO_AD_TEST
+  title: Микротест платного трафика
+  content: >-
+    Рекламную гипотезу следует проверять малым бюджетом с отдельной атрибуцией.
+    Нельзя автоматически увеличивать бюджет, пока инкрементальные продажи и
+    стоимость привлечения не подтверждены фактическим outcome.
+  keywords: [реклама, трафик, cpc, cac, лид, атрибуция, бюджет, продажи]
+  source_name: Методика маркетинговых тестов Alfa-Liga MVP
+  source_type: METHOD
+  confidence: 0.91
+
+- id: ecommerce-paid-traffic-v1
+  business_kind: ecommerce
+  sprint_id: MICRO_AD_TEST
+  title: Рекламный тест для e-commerce
+  content: >-
+    Для интернет-магазина эффект кампании отделяется от общего трафика: фиксируются
+    бюджет, конверсия, средний чек, возвраты и contribution margin. Решение строится
+    по прибыли, а не только по числу заказов.
+  keywords: [ecommerce, интернет магазин, реклама, конверсия, возвраты, прибыль]
+  source_name: Карта сценариев e-commerce Alfa-Liga MVP
+  source_type: METHOD
+  confidence: 0.87
+
+- id: ecommerce-bundle-v1
+  business_kind: ecommerce
+  sprint_id: PRODUCT_BUNDLE
+  title: Комплект товаров для e-commerce
+  content: >-
+    Комплект может увеличить средний чек, если скидка меньше дополнительной маржи.
+    Тест должен учитывать долю заказов с комплектом и стоимость логистики.
+  keywords: [ecommerce, комплект, набор, upsell, средний чек, логистика]
+  source_name: Карта сценариев e-commerce Alfa-Liga MVP
+  source_type: METHOD
+  confidence: 0.81
+
+- id: ecommerce-repeat-v1
+  business_kind: ecommerce
+  sprint_id: REPEAT_BONUS
+  title: Повторная покупка в e-commerce
+  content: >-
+    Бонус на следующий заказ проверяется отдельно от общей скидки. Для оценки нужны
+    repeat rate, срок до повторной покупки, маржа после погашения бонуса и возвраты.
+    Оффер ограничивается сроком и не распространяется на первый заказ.
+  keywords: [ecommerce, интернет магазин, повторная покупка, бонус, retention, возвраты]
+  source_name: Карта сценариев e-commerce Alfa-Liga MVP
+  source_type: METHOD
+  confidence: 0.86
+
+- id: beauty-repeat-v1
+  business_kind: beauty
+  sprint_id: REPEAT_BONUS
+  title: Повторная запись для Beauty & SPA
+  content: >-
+    В сервисном бизнесе бонус привязывается к следующей записи и ограничивается
+    сроком. Измеряются repeat rate, загрузка мастеров и маржа после погашения бонуса.
+  keywords: [beauty, салон, spa, повторная запись, бонус, мастер, загрузка]
+  source_name: Карта сценариев Beauty Alfa-Liga MVP
+  source_type: METHOD
+  confidence: 0.85
+
+- id: horeca-waste-v2
+  business_kind: horeca
+  sprint_id: WASTE_REDUCTION
+  title: Снижение списаний без дефицита
+  content: >-
+    Корректировать выпуск следует только по позициям с устойчивыми списаниями.
+    Основная метрика — снижение waste rate, guardrail — отсутствие дефицита и
+    падения выручки. Общая экономия без контроля доступности не является успехом.
+  keywords: [horeca, списания, отходы, выпуск, дефицит, waste rate]
+  source_name: Карта сценариев HoReCa Alfa-Liga v2.1
+  source_type: METHOD
+  confidence: 0.89
+
+- id: ecommerce-inventory-v2
+  business_kind: ecommerce
+  sprint_id: INVENTORY_REBALANCE
+  title: Точечная работа со старым остатком
+  content: >-
+    Скидка или комплект применяются только к SKU старше выбранного порога.
+    Оцениваются оборачиваемость, маржа SKU, возвраты и денежный резерв; свежий
+    остаток не включается в тест.
+  keywords: [ecommerce, склад, остаток, оборачиваемость, sku, скидка]
+  source_name: Карта сценариев E-commerce Alfa-Liga v2.1
+  source_type: METHOD
+  confidence: 0.87
+
+- id: beauty-noshow-v2
+  business_kind: beauty
+  sprint_id: NO_SHOW_PREVENTION
+  title: Напоминания и мягкая предоплата против неявок
+  content: >-
+    Напоминание тестируется на части подтверждённых записей. Предоплата остаётся
+    ограниченной и включается только владельцем; guardrail — отмены и клиентская
+    конверсия, основная метрика — абсолютное снижение no-show rate.
+  keywords: [beauty, неявка, запись, напоминание, предоплата, no-show]
+  source_name: Карта сценариев Beauty Alfa-Liga v2.1
+  source_type: METHOD
+  confidence: 0.90
+
+- id: physical-hours-v1
+  business_kind: all
+  sprint_id: OPENING_HOURS_CHANGE
+  title: Проверка изменения часов работы
+  content: >-
+    Дополнительные часы имеют смысл только при ожидаемом спросе выше стоимости
+    смены. Тест ограничивается несколькими днями и останавливается, если
+    дополнительная смена остаётся убыточной.
+  keywords: [часы работы, график, смена, открытие, закрытие, спрос, персонал]
+  source_name: Методика операционных тестов Alfa-Liga MVP
+  source_type: METHOD
+  confidence: 0.83
+
+- id: price-elasticity-v1
+  business_kind: all
+  sprint_id: PRICE_CHANGE
+  title: Обратимый тест цены
+  content: >-
+    Изменение цены одновременно влияет на чек и спрос, поэтому прогноз должен
+    учитывать оба эффекта. Тест останавливается при существенном падении транзакций
+    или нарушении лимита убытка.
+  keywords: [цена, повышение, снижение, эластичность, спрос, средний чек]
+  source_name: Методика ценовых тестов Alfa-Liga MVP
+  source_type: METHOD
+  confidence: 0.84
+
+- id: insufficient-data-v1
+  business_kind: all
+  sprint_id: REQUEST_DATA
+  title: Отказ от рекомендации при нехватке критических данных
+  content: >-
+    Если неизвестны себестоимость, остаток или само действие, безопасный ответ —
+    запросить данные. Отсутствие сигнала нельзя подменять уверенной рекомендацией.
+  keywords: [нет данных, неизвестно, себестоимость, остаток, уточнить, риск]
+  source_name: Политика качества решений Alfa-Liga MVP
+  source_type: SAFETY_RULE
+  confidence: 0.99
+
+- id: bayesian-feedback-v1
+  business_kind: all
+  sprint_id: null
+  title: Фактический outcome обновляет posterior
+  content: >-
+    После завершения эксперимента фактический прирост целевой метрики обновляет
+    апостериорное распределение соответствующего эффекта. Следующие Monte Carlo
+    расчёты используют новый posterior, сохраняя влияние исходного prior при малой
+    выборке.
+  keywords: [bayesian, posterior, outcome, обучение, обратная связь, monte carlo]
+  source_name: Архитектура обучаемого контура Alfa-Liga MVP
+  source_type: METHOD
+  confidence: 0.96

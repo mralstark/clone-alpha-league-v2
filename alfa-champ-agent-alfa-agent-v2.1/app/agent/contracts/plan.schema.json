@@ -1,0 +1,160 @@
+{
+  "$defs": {
+    "GoalDirection": {
+      "enum": [
+        "UP",
+        "DOWN"
+      ],
+      "title": "GoalDirection",
+      "type": "string"
+    },
+    "PlanConstraints": {
+      "additionalProperties": false,
+      "properties": {
+        "max_budget": {
+          "minimum": 0,
+          "title": "Max Budget",
+          "type": "number"
+        },
+        "max_loss": {
+          "minimum": 0,
+          "title": "Max Loss",
+          "type": "number"
+        },
+        "min_cash_reserve": {
+          "minimum": 0,
+          "title": "Min Cash Reserve",
+          "type": "number"
+        },
+        "max_duration_days": {
+          "maximum": 30,
+          "minimum": 3,
+          "title": "Max Duration Days",
+          "type": "integer"
+        },
+        "reversible_only": {
+          "default": true,
+          "title": "Reversible Only",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "max_budget",
+        "max_loss",
+        "min_cash_reserve",
+        "max_duration_days"
+      ],
+      "title": "PlanConstraints",
+      "type": "object"
+    },
+    "PlanGoal": {
+      "additionalProperties": false,
+      "properties": {
+        "metric_id": {
+          "maxLength": 80,
+          "minLength": 2,
+          "title": "Metric Id",
+          "type": "string"
+        },
+        "direction": {
+          "$ref": "#/$defs/GoalDirection"
+        },
+        "minimum_delta": {
+          "maximum": 10,
+          "minimum": -1,
+          "title": "Minimum Delta",
+          "type": "number"
+        },
+        "reason": {
+          "maxLength": 320,
+          "minLength": 5,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "metric_id",
+        "direction",
+        "minimum_delta",
+        "reason"
+      ],
+      "title": "PlanGoal",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "protocol_version": {
+      "const": "alfa-agent-v2.1",
+      "default": "alfa-agent-v2.1",
+      "title": "Protocol Version",
+      "type": "string"
+    },
+    "task": {
+      "const": "PLAN",
+      "default": "PLAN",
+      "title": "Task",
+      "type": "string"
+    },
+    "industry": {
+      "enum": [
+        "horeca",
+        "beauty",
+        "ecommerce"
+      ],
+      "title": "Industry",
+      "type": "string"
+    },
+    "intent": {
+      "maxLength": 80,
+      "minLength": 3,
+      "title": "Intent",
+      "type": "string"
+    },
+    "problem_summary": {
+      "maxLength": 500,
+      "minLength": 10,
+      "title": "Problem Summary",
+      "type": "string"
+    },
+    "goals": {
+      "items": {
+        "$ref": "#/$defs/PlanGoal"
+      },
+      "maxItems": 3,
+      "minItems": 1,
+      "title": "Goals",
+      "type": "array"
+    },
+    "constraints": {
+      "$ref": "#/$defs/PlanConstraints"
+    },
+    "required_tools": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 6,
+      "minItems": 6,
+      "title": "Required Tools",
+      "type": "array"
+    },
+    "missing_information": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 5,
+      "title": "Missing Information",
+      "type": "array"
+    }
+  },
+  "required": [
+    "industry",
+    "intent",
+    "problem_summary",
+    "goals",
+    "constraints",
+    "required_tools"
+  ],
+  "title": "PlanOutput",
+  "type": "object"
+}

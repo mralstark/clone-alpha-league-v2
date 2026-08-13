@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Альфа-Лига | Дашборд</title>
+
+    <!-- Подключение шрифта Inter (максимально похож на Alfa Sans) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Подключение иконок FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Подключение Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Настройка брендовых цветов Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        alfa: {
+                            red: '#EF3124',
+                            dark: '#1A1A1A',
+                            gray: '#F4F5F7',
+                            lightRed: '#FFEBEA'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'soft': '0 12px 24px -8px rgba(0, 0, 0, 0.08)',
+                        'red-glow': '0 8px 24px -4px rgba(239, 49, 36, 0.4)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Кастомные стили -->
+    <style>
+        body {
+            background-color: #F4F5F7;
+            color: #1A1A1A;
+            -webkit-font-smoothing: antialiased;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Плавные переходы для карточек */
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 16px 32px -8px rgba(0, 0, 0, 0.12);
+        }
+
+        /* Анимация прогресс-баров */
+        @keyframes fillProgress {
+            from { width: 0; }
+        }
+        .progress-bar-fill {
+            animation: fillProgress 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Стили для рулетки */
+        .roulette-container {
+            height: 500px;
+            overflow: hidden;
+            position: relative;
+            mask-image: linear-gradient(to bottom, transparent, black 10%, black 90%, transparent);
+            -webkit-mask-image: linear-gradient(to bottom, transparent, black 10%, black 90%, transparent);
+        }
+
+        .roulette-track {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            /* Плавность управляется через JS */
+            transition: none;
+            will-change: transform;
+        }
+
+        .prize-item {
+            opacity: 0.5;
+            transform: scale(0.95);
+            transition: all 0.3s ease;
+            filter: grayscale(100%);
+        }
+
+        .prize-item.active {
+            opacity: 1;
+            transform: scale(1);
+            filter: grayscale(0%);
+        }
+
+        /* Скрытие скроллбара (оставляем только функциональность) */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D1D5DB;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #9CA3AF;
+        }
+
+        /* Анимация для сообщений в чате */
+        @keyframes fadeInMsg {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .story-ring {
+            background: linear-gradient(135deg, #EF3124, #8B5CF6, #F59E0B);
+            padding: 3px;
+        }
+        .story-ring.viewed { background: #D1D5DB; }
+        .story-tile {
+            scroll-snap-align: start;
+            min-height: 142px;
+        }
+        .story-tile:hover .story-ring { transform: translateY(-2px) scale(1.04); }
+        #storiesStrip { scroll-snap-type: x proximity; scrollbar-width: thin; }
+        #storyModal.active,
+        #collaborationModal.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        #storyModal.active #storyModalCard,
+        #collaborationModal.active #collaborationForm { transform: scale(1); }
+    </style>
+</head>
+<body class="min-h-screen relative flex flex-col">
+
+    <!-- КОНТЕЙНЕР ДЛЯ ШАПКИ И КОНТЕНТА -->
+    <div class="flex-1 w-full max-w-7xl mx-auto p-4 md:p-8 flex flex-col gap-8 z-10">
+
+        <!-- Шапка (Header) -->
+        <header class="w-full flex items-center justify-between bg-white p-4 rounded-2xl shadow-soft shrink-0">
+            <div class="flex items-center gap-4">
+                <a href="alfa-reg.html?force=1" title="Сменить бизнес" class="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center text-gray-500 cursor-pointer hover:bg-gray-200 transition">
+                    <i class="fa-solid fa-user text-xl"></i>
+                </a>
+                <h1 class="text-2xl font-bold tracking-tight">
+                    <span class="text-alfa-red border-b-4 border-alfa-red pb-1">Альфа</span>-лига
+                </h1>
+                <span data-api-state="loading" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" title="Загрузка данных бизнеса"></span>
+            </div>
+
+            <div class="flex items-center gap-6">
+                <div class="hidden md:flex items-center gap-6 text-sm font-semibold text-gray-500">
+                    <a href="https://alfabank.ru/sme/ip/" target="_blank" class="hover:text-alfa-dark transition flex flex-col items-center gap-1"><i class="fa-solid fa-house"></i>Главный</a>
+                    <a href="https://anketa.alfabank.ru/odstr/auth/nc" target="_blank" class="hover:text-alfa-dark transition flex flex-col items-center gap-1"><i class="fa-solid fa-folder"></i>ИП/ООО</a>
+                    <a href="#" class="text-alfa-red flex flex-col items-center gap-1"><i class="fa-solid fa-trophy"></i>Лига</a>
+                </div>
+                <button type="button" id="startTourButton" title="Показать обучение" class="w-10 h-10 bg-alfa-lightRed rounded-full flex items-center justify-center text-alfa-red cursor-pointer hover:bg-red-100 transition">
+                    <i class="fa-solid fa-circle-question"></i>
+                </button>
+                <button type="button" id="globalSearchButton" title="Найти коллаборацию" class="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center text-gray-600 cursor-pointer hover:bg-gray-200 transition">
+                    <i class="fa-solid fa-search"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Stories в стиле банковских приложений -->
+        <section class="bg-white rounded-[24px] p-5 md:p-6 shadow-soft" id="storiesSection">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
+                <div>
+                    <div class="flex items-center gap-2"><h2 class="text-xl md:text-2xl font-bold">Актуальное для бизнеса</h2><span id="industryBadge" class="text-[10px] font-extrabold tracking-wider uppercase bg-alfa-lightRed text-alfa-red px-2 py-1 rounded-full">Загрузка</span></div>
+                    <p class="text-sm text-gray-500 mt-1">Инсайты, эксперименты и партнёры вашей отрасли</p>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <label class="relative min-w-[240px]">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+                        <input id="collaborationSearch" type="search" placeholder="Найти партнёра в stories…" class="w-full bg-gray-50 border border-gray-200 rounded-xl py-2.5 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-alfa-red/30">
+                    </label>
+                    <button type="button" id="collaborationFilter" class="px-4 py-2.5 rounded-xl bg-gray-100 text-gray-700 text-sm font-bold hover:bg-gray-200">Только коллабы</button>
+                    <button type="button" id="createCollaboration" class="px-4 py-2.5 rounded-xl bg-alfa-red text-white text-sm font-bold hover:bg-red-600">+ Ищу партнёра</button>
+                </div>
+            </div>
+            <div id="storiesStrip" class="flex gap-3 overflow-x-auto pb-3 min-h-[148px]"></div>
+        </section>
+
+        <!-- Отраслевой пульс -->
+        <section>
+            <div class="flex items-end justify-between mb-3"><div><h2 class="text-xl font-bold">Пульс отрасли</h2><p id="industrySubtitle" class="text-sm text-gray-500 mt-1">Метрики подстраиваются под профиль бизнеса</p></div></div>
+            <div id="leagueMetricsGrid" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3"></div>
+        </section>
+
+        <!-- Главная сетка -->
+        <main class="w-full grid grid-cols-1 md:grid-cols-12 gap-6 flex-1">
+
+            <!-- ЛЕВАЯ КОЛОНКА -->
+            <div class="md:col-span-4 flex flex-col gap-6">
+
+                <!-- Блок быстрого доступа к сервисам -->
+                <div class="flex flex-col gap-4">
+                    <!-- Карточка: Бухгалтерия -->
+                    <a href="alfa-accounting.html" class="block bg-gradient-to-br from-[#E2F5E2] to-[#C9EBC9] rounded-[24px] p-6 shadow-soft card-hover relative overflow-hidden cursor-pointer group">
+                        <div class="absolute right-4 top-4 text-green-700 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <i class="fa-solid fa-arrow-right text-xl"></i>
+                        </div>
+                        <h2 class="text-xl font-bold mb-2 relative z-10 text-green-900">Цифровая бухгалтерия:</h2>
+                        <p class="text-green-800 font-medium relative z-10 text-lg">Ваш доход:<br> <span id="leagueRevenue" class="font-bold text-alfa-dark">Загрузка…</span></p>
+                        <div class="absolute -right-4 -bottom-4 text-6xl opacity-80 z-0 drop-shadow-md group-hover:scale-110 transition-transform">🧮</div>
+                    </a>
+
+                    <!-- Карточка: AI-Моделирование (ведет на ассистента) -->
+                    <a href="alfa-assistant.html" id="aiModelingCard" class="block bg-gradient-to-br from-[#2E1065] to-[#4C1D95] rounded-[24px] p-6 shadow-soft card-hover relative overflow-hidden cursor-pointer group">
+                        <div class="absolute right-4 top-4 text-purple-300 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                            <i class="fa-solid fa-arrow-right text-xl"></i>
+                        </div>
+                        <div class="relative z-10">
+                            <div class="flex items-center gap-3 mb-3">
+                                <div class="w-9 h-9 bg-white/10 rounded-xl flex items-center justify-center text-white backdrop-blur-md border border-white/20 shadow-sm">
+                                    <i class="fa-solid fa-brain text-sm"></i>
+                                </div>
+                                <h2 class="text-xl font-bold text-white tracking-tight">AI-Моделирование</h2>
+                            </div>
+                            <p class="text-purple-200 font-medium text-sm leading-relaxed pr-6 drop-shadow-sm">Моделирование рынка и прогнозирование продаж на базе AI</p>
+                        </div>
+                        <div class="absolute -right-4 -bottom-3 text-7xl opacity-30 z-0 drop-shadow-2xl group-hover:scale-110 transition-transform mix-blend-overlay">📈</div>
+                    </a>
+                </div>
+
+                <!-- Карточка: Лидерборд -->
+                <div id="leagueLeaderboardCard" class="bg-white rounded-[24px] p-6 shadow-soft flex flex-col">
+                    <div class="flex justify-between items-end mb-4">
+                        <h2 class="text-2xl font-bold">Топ Альфа-лиги</h2>
+                        <span class="text-xs text-gray-400 font-medium uppercase mb-1">Баллы</span>
+                    </div>
+                    <div class="flex flex-col gap-2">
+                        <!-- Участники -->
+                        <div class="flex items-center justify-between p-2.5 rounded-xl hover:bg-gray-50 transition cursor-pointer">
+                            <div class="flex items-center gap-3">
+                                <span class="font-bold text-gray-400 w-4 text-center">1</span>
+                                <div class="w-9 h-9 bg-gray-200 rounded-full overflow-hidden flex items-center justify-center text-gray-500 text-sm">
+                                    <i class="fa-solid fa-user"></i>
+                                </div>
+                                <span class="font-semibold text-gray-800">Дмитрий К.</span>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <i class="fa-solid fa-minus text-gray-300 text-[10px]"></i>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-bold text-gray-800">495</span>
+                                    <div class="w-5 h-5 bg-alfa-red text-white rounded-full flex items-center justify-center text-[10px] font-bold">А</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between p-2.5 rounded-xl hover:bg-gray-50 transition cursor-pointer">
+                            <div class="flex items-center gap-3">
+                                <span class="font-bold text-gray-400 w-4 text-center">2</span>
+                                <div class="w-9 h-9 bg-red-100 text-alfa-red rounded-full overflow-hidden flex items-center justify-center text-sm">
+                                    <i class="fa-solid fa-user-tie"></i>
+                                </div>
+                                <span class="font-semibold text-gray-800">Марина С.</span>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <i class="fa-solid fa-arrow-up text-green-500 text-[10px]"></i>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-bold text-gray-800">410</span>
+                                    <div class="w-5 h-5 bg-alfa-red text-white rounded-full flex items-center justify-center text-[10px] font-bold">А</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between p-2.5 rounded-xl hover:bg-gray-50 transition cursor-pointer">
+                            <div class="flex items-center gap-3">
+                                <span class="font-bold text-gray-400 w-4 text-center">3</span>
+                                <div class="w-9 h-9 bg-gray-200 rounded-full overflow-hidden flex items-center justify-center text-gray-500 text-sm">
+                                    <i class="fa-solid fa-user"></i>
+                                </div>
+                                <span class="font-semibold text-gray-800">Сергей В.</span>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <i class="fa-solid fa-arrow-down text-red-500 text-[10px]"></i>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-bold text-gray-800">390</span>
+                                    <div class="w-5 h-5 bg-alfa-red text-white rounded-full flex items-center justify-center text-[10px] font-bold">А</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between p-2.5 rounded-xl hover:bg-gray-50 transition cursor-pointer">
+                            <div class="flex items-center gap-3">
+                                <span class="font-bold text-gray-400 w-4 text-center">4</span>
+                                <div class="w-9 h-9 bg-blue-100 text-blue-500 rounded-full overflow-hidden flex items-center justify-center text-sm">
+                                    <i class="fa-solid fa-user"></i>
+                                </div>
+                                <span class="font-semibold text-gray-800">Елена М.</span>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <i class="fa-solid fa-arrow-up text-green-500 text-[10px]"></i>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-bold text-gray-800">345</span>
+                                    <div class="w-5 h-5 bg-alfa-red text-white rounded-full flex items-center justify-center text-[10px] font-bold">А</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between p-2.5 rounded-xl hover:bg-gray-50 transition cursor-pointer">
+                            <div class="flex items-center gap-3">
+                                <span class="font-bold text-gray-400 w-4 text-center">5</span>
+                                <div class="w-9 h-9 bg-gray-200 rounded-full overflow-hidden flex items-center justify-center text-gray-500 text-sm">
+                                    <i class="fa-solid fa-user"></i>
+                                </div>
+                                <span class="font-semibold text-gray-800">Олег Т.</span>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <i class="fa-solid fa-minus text-gray-300 text-[10px]"></i>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-bold text-gray-800">290</span>
+                                    <div class="w-5 h-5 bg-alfa-red text-white rounded-full flex items-center justify-center text-[10px] font-bold">А</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-center py-2 opacity-30 my-1">
+                        <i class="fa-solid fa-ellipsis-vertical text-gray-500 text-lg"></i>
+                    </div>
+
+                    <!-- Текущий пользователь (Вы) -->
+                    <div class="flex items-center justify-between p-3 rounded-xl bg-alfa-lightRed border border-red-100 shadow-sm cursor-pointer card-hover relative overflow-hidden">
+                        <div class="flex items-center gap-3 relative z-10">
+                            <span class="font-bold text-alfa-red w-4 text-center">14</span>
+                            <div class="w-10 h-10 bg-gray-300 rounded-full overflow-hidden flex items-center justify-center text-gray-500">
+                                <i class="fa-solid fa-user"></i>
+                            </div>
+                            <div class="flex flex-col">
+                                <span class="font-bold text-gray-900 leading-tight">Алексей П.</span>
+                                <span class="text-[10px] text-alfa-red font-bold uppercase tracking-wider mt-0.5">Это Вы</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3 relative z-10">
+                            <i class="fa-solid fa-arrow-up text-alfa-red text-[10px]"></i>
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-lg text-alfa-red">108</span>
+                                <div class="w-6 h-6 bg-white text-alfa-red rounded-full flex items-center justify-center text-[10px] font-bold border border-alfa-red border-opacity-20 shadow-sm">А</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Чат лиги -->
+                <div class="bg-white rounded-[24px] p-6 shadow-soft flex flex-col h-[320px]">
+                    <div class="flex justify-between items-end mb-4 shrink-0">
+                        <h2 class="text-xl font-bold">Чат лиги</h2>
+                        <span class="text-xs text-green-500 font-semibold flex items-center gap-1.5 bg-green-50 px-2 py-1 rounded-full">
+                            <span class="w-1.5 h-1.5 rounded-full bg-green-500 inline-block animate-pulse"></span> 12 онлайн
+                        </span>
+                    </div>
+
+                    <div class="flex-1 overflow-y-auto flex flex-col gap-3 pr-2 mb-4" id="leagueChatMessages">
+                        <div class="flex gap-2 w-full">
+                            <div class="w-7 h-7 bg-red-100 text-alfa-red rounded-full flex items-center justify-center text-[10px] shrink-0 mt-1">
+                                <i class="fa-solid fa-user-tie"></i>
+                            </div>
+                            <div class="bg-gray-100 text-gray-800 px-3 py-2 rounded-2xl rounded-tl-sm shadow-sm max-w-[85%]">
+                                <span class="text-[10px] font-bold text-gray-500 block mb-0.5">Марина С.</span>
+                                <p class="text-xs leading-relaxed">Ребята, кто уже закрыл миссию с эквайрингом? Долго бонус начисляют?</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="relative flex items-center shrink-0">
+                        <input type="text" id="leagueChatInput" placeholder="Напишите в чат..." class="w-full bg-gray-50 border border-gray-200 rounded-xl py-3 pl-4 pr-12 text-sm focus:outline-none focus:ring-2 focus:ring-alfa-red/30 transition">
+                        <button onclick="sendLeagueMessage()" class="absolute right-1.5 w-9 h-9 bg-alfa-red text-white rounded-lg flex items-center justify-center hover:bg-red-600 transition shadow-sm hover:-translate-y-0.5">
+                            <i class="fa-solid fa-paper-plane text-sm -ml-0.5"></i>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ЦЕНТРАЛЬНАЯ КОЛОНКА (Миссии) -->
+            <div id="sprintColumn" class="md:col-span-4 flex flex-col gap-5">
+                <section id="activeSprintSection" class="hidden"></section>
+                <div class="flex items-end justify-between gap-3 px-1">
+                    <div>
+                        <div class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-alfa-red">Персональный маршрут</div>
+                        <h2 class="text-2xl font-extrabold mt-1">Спринты Лиги</h2>
+                        <p class="text-xs text-gray-500 mt-1">Нажмите на цель — AI соберёт проверяемый сценарий</p>
+                    </div>
+                    <a href="alfa-assistant.html" class="w-10 h-10 rounded-full bg-white shadow-soft flex items-center justify-center text-alfa-red hover:bg-alfa-lightRed shrink-0" title="Подобрать спринт"><i class="fa-solid fa-plus"></i></a>
+                </div>
+                <div id="leagueMissions" class="flex flex-col gap-4">
+
+                <!-- Миссия 1 -->
+                <div class="bg-gradient-to-br from-[#DDF1FF] to-[#BFE3FF] rounded-[24px] p-6 shadow-soft relative overflow-hidden card-hover">
+                    <div class="flex justify-between items-start mb-2">
+                        <h3 class="text-xl font-bold w-2/3">Рост базы клиентов</h3>
+                        <div class="bg-white/70 backdrop-blur px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 text-blue-600">
+                            <i class="fa-solid fa-clock text-blue-500"></i> В процессе
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-700 font-medium w-2/3 mb-6">Привлеките 200 новых клиентов.</p>
+                    <div class="mb-4">
+                        <div class="flex justify-between text-sm font-bold mb-2">
+                            <span>90 / 200 клиентов</span>
+                        </div>
+                        <div class="h-2 w-full bg-white/50 rounded-full overflow-hidden">
+                            <div class="h-full bg-alfa-dark rounded-full progress-bar-fill" style="width: 45%;"></div>
+                        </div>
+                    </div>
+                    <div class="inline-block bg-white/60 backdrop-blur px-4 py-2 rounded-xl text-sm font-bold">
+                        Бонус: +30 баллов
+                    </div>
+                    <div class="absolute right-[-10px] bottom-[-20px] text-7xl drop-shadow-md z-0">👥</div>
+                </div>
+
+                <!-- Миссия 2 -->
+                <div class="bg-gradient-to-br from-[#D1F2EB] to-[#A3E4D7] rounded-[24px] p-6 shadow-soft relative overflow-hidden card-hover">
+                    <div class="flex justify-between items-start mb-2">
+                        <h3 class="text-xl font-bold w-2/3">Оборот отстающей точки</h3>
+                        <div class="bg-white/70 backdrop-blur px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 text-lime-600">
+                            <i class="fa-solid fa-clock text-lime-500"></i> В процессе
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-700 font-medium w-2/3 mb-6">Увеличьте оборот на 60000 ₽.</p>
+                    <div class="mb-4">
+                        <div class="flex justify-between text-sm font-bold mb-2">
+                            <span>42 500 / 60 000 ₽</span>
+                        </div>
+                        <div class="h-2 w-full bg-white/50 rounded-full overflow-hidden">
+                            <div class="h-full bg-alfa-dark rounded-full progress-bar-fill" style="width: 70%;"></div>
+                        </div>
+                    </div>
+                    <div class="inline-block bg-white/60 backdrop-blur px-4 py-2 rounded-xl text-sm font-bold">
+                        Бонус: +25 баллов
+                    </div>
+                     <div class="absolute right-4 bottom-4 text-6xl drop-shadow-md z-0">🏪</div>
+                </div>
+
+                <!-- Миссия 3 (Бывшее моделирование, оставлено как факт выполнения квеста, но с отсылкой к сервису) -->
+                <div class="bg-gradient-to-br from-[#F3E8FF] to-[#E9D5FF] rounded-[24px] p-6 shadow-soft relative overflow-hidden card-hover">
+                    <div class="flex justify-between items-start mb-2">
+                        <h3 class="text-xl font-bold w-2/3">Использование AI-Моделирования</h3>
+                        <div class="bg-white/70 backdrop-blur px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 text-purple-600">
+                            <i class="fa-solid fa-check text-purple-500"></i> Выполнено
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-700 font-medium w-2/3 mb-6">Смоделируйте 5 сценариев при разных условиях в новом сервисе.</p>
+                    <div class="mb-4">
+                        <div class="flex justify-between text-sm font-bold mb-2">
+                            <span>5 / 5 сценариев</span>
+                        </div>
+                        <div class="h-2 w-full bg-white/50 rounded-full overflow-hidden">
+                            <div class="h-full bg-alfa-dark rounded-full progress-bar-fill" style="width: 100%;"></div>
+                        </div>
+                    </div>
+                    <div class="inline-block bg-alfa-red px-4 py-2 rounded-xl text-white text-sm font-bold">
+                        Получено: +25 баллов
+                    </div>
+                    <div class="absolute right-4 bottom-4 text-6xl drop-shadow-md z-0">🕐</div>
+                </div>
+
+                <!-- Миссия 4 -->
+                <div class="bg-gradient-to-br from-[#FFF3E0] to-[#FFE0B2] rounded-[24px] p-6 shadow-soft relative overflow-hidden card-hover">
+                    <div class="flex justify-between items-start mb-2">
+                        <h3 class="text-xl font-bold w-2/3">Эквайринг</h3>
+                        <div class="bg-white/70 backdrop-blur px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 text-orange-600">
+                            <i class="fa-solid fa-clock text-orange-500"></i> В процессе
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-700 font-medium w-2/3 mb-6">Оборот по терминалу 300 000 ₽.</p>
+                    <div class="mb-4">
+                        <div class="flex justify-between text-sm font-bold mb-2">
+                            <span>60 000 / 300 000 ₽</span>
+                        </div>
+                        <div class="h-2 w-full bg-white/50 rounded-full overflow-hidden">
+                            <div class="h-full bg-alfa-dark rounded-full progress-bar-fill" style="width: 20%;"></div>
+                        </div>
+                    </div>
+                    <div class="inline-block bg-white/60 backdrop-blur px-4 py-2 rounded-xl text-sm font-bold">
+                        Бонус: +50 баллов
+                    </div>
+                    <div class="absolute right-4 bottom-4 text-6xl drop-shadow-md z-0">📱</div>
+                </div>
+
+                </div>
+            </div>
+
+            <!-- ПРАВАЯ КОЛОНКА -->
+            <div class="md:col-span-4 flex flex-col gap-6">
+
+                <!-- БЛОК 1: Рулетка -->
+                <div class="bg-white rounded-[24px] p-6 shadow-soft flex flex-col h-[680px] relative overflow-hidden">
+                    <div class="flex flex-col items-center justify-center mb-6 shrink-0">
+                        <h2 class="text-2xl font-bold text-center relative z-10">Выиграйте бонусы для своего бизнеса!<br><span class="text-sm text-gray-500 font-medium">Крутите барабан и забирайте призы</span></h2>
+                        <div class="mt-3 bg-red-50 text-alfa-red px-4 py-2 rounded-full text-sm font-bold border border-red-100 flex items-center gap-2 shadow-sm">
+                            <i class="fa-solid fa-ticket"></i> У вас 2 попытки (демо)
+                        </div>
+                    </div>
+
+                    <!-- Контейнер для слотов/рулетки -->
+                    <div class="roulette-container flex-1 mb-6 relative">
+                        <div class="absolute top-1/2 -right-2 -translate-y-1/2 text-alfa-red z-30 drop-shadow-[0_4px_8px_rgba(239,49,36,0.5)] flex items-center justify-center">
+                            <i class="fa-solid fa-caret-left text-[50px]"></i>
+                        </div>
+                        <div class="roulette-track gap-4" id="rouletteTrack">
+                            <!-- Сгенерируется в JS -->
+                        </div>
+                    </div>
+
+                    <button id="spinBtn" class="w-full bg-gradient-to-r from-alfa-red to-[#d02419] text-white font-bold text-lg py-4 rounded-[16px] transition-all shadow-[0_8px_20px_rgba(239,49,36,0.3)] mt-auto z-20 hover:scale-[1.02] hover:shadow-[0_12px_25px_rgba(239,49,36,0.4)] active:scale-95 shrink-0">
+                        Крутить скорее!
+                    </button>
+
+                    <!-- Сообщение о выигрыше -->
+                    <div id="winMessage" class="absolute inset-0 bg-white/95 backdrop-blur-sm flex flex-col items-center justify-center p-6 rounded-[24px] opacity-0 pointer-events-none transition-opacity duration-500 z-40">
+                        <div class="text-7xl mb-6 animate-bounce" id="winIcon">🎉</div>
+                        <h3 class="text-3xl font-bold text-alfa-dark mb-2 text-center">Ваш выигрыш:</h3>
+                        <div class="p-6 rounded-2xl w-full text-center shadow-lg mb-8 transform scale-110" id="winCard">
+                            <p class="text-xl font-bold leading-tight" id="winTitle">Название приза</p>
+                            <p class="text-xs font-medium mt-1 opacity-90" id="winSub"></p>
+                        </div>
+                        <button onclick="resetRoulette()" class="px-10 py-4 bg-alfa-dark text-white font-bold rounded-xl shadow-lg hover:bg-black transition hover:scale-105 w-full">Отлично!</button>
+                    </div>
+                </div>
+
+                <!-- БЛОК 2: Выигранные призы -->
+                <div class="bg-white rounded-[24px] p-6 shadow-soft flex flex-col h-[320px]">
+                    <div class="flex justify-between items-end mb-4 shrink-0">
+                        <h2 class="text-xl font-bold">Выигранные призы</h2>
+                        <span class="text-xs text-alfa-red font-semibold bg-red-50 px-2 py-1 rounded-full border border-red-100" id="prizesCountBadge">
+                            2 приза
+                        </span>
+                    </div>
+
+                    <div class="flex-1 overflow-y-auto flex flex-col gap-3 pr-2" id="wonPrizesList">
+                        <!-- Заполняется через JS -->
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- ПОДВАЛ (Футер Альфа-Банка) - На всю ширину без зазоров -->
+    <footer class="w-full bg-alfa-dark text-white pt-12 pb-12 px-4 md:px-16 mt-auto z-10 shadow-2xl border-t border-gray-800 flex-shrink-0">
+        <div class="max-w-[1440px] mx-auto w-full">
+            <!-- Breadcrumbs -->
+            <div class="mb-12 text-sm font-medium flex items-center text-gray-300">
+                <a href="#" class="hover:text-white transition">Малый бизнес и ИП</a>
+                <i class="fa-solid fa-chevron-right text-[10px] mx-3 text-gray-500"></i>
+                <a href="#" class="hover:text-white transition">Банк для ИП</a>
+            </div>
+
+            <!-- 4 Columns Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-12 mb-12">
+                <!-- Колонна 1: Связь с банком -->
+                <div class="flex flex-col gap-6">
+                    <div>
+                        <h4 class="text-[12px] font-bold text-gray-500 tracking-[0.1em] uppercase mb-5">Связь с банком</h4>
+                        <div class="mb-5">
+                            <p class="text-xs text-gray-400 mb-1.5 font-medium">Бизнесу</p>
+                            <a href="#" class="text-lg font-bold hover:text-alfa-red transition block">+7 495 755 58 58</a>
+                        </div>
+                        <div class="mb-5">
+                            <p class="text-xs text-gray-400 mb-1.5 font-medium">Частным лицам</p>
+                            <a href="#" class="text-[15px] font-semibold hover:text-alfa-red transition block">Звонок в банк</a>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-400 mb-1.5 font-medium">Звонок из-за границы</p>
+                            <a href="#" class="text-[15px] font-bold hover:text-alfa-red transition block">+7 495 788 88 78</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Колонна 2: Сервисы -->
+                <div class="flex flex-col">
+                    <h4 class="text-[12px] font-bold text-gray-500 tracking-[0.1em] uppercase mb-5">Сервисы</h4>
+                    <ul class="flex flex-col gap-3.5 text-[15px] font-medium text-gray-200">
+                        <li><a href="#" class="hover:text-alfa-red transition">Курсы валют</a></li>
+                        <li><a href="#" class="hover:text-alfa-red transition">Курсы металлов</a></li>
+                        <li><a href="#" class="hover:text-alfa-red transition">Отделения</a></li>
+                        <li><a href="#" class="hover:text-alfa-red transition">Банкоматы</a></li>
+                        <li><a href="#" class="hover:text-alfa-red transition">Активация карты</a></li>
+                        <li><a href="#" class="hover:text-alfa-red transition">Конструктор сайтов</a></li>
+                        <li><a href="#" class="hover:text-alfa-red transition">А-Клуб</a></li>
+                        <li><a href="#" class="hover:text-alfa-red transition">Акции и предложения</a></li>
+                    </ul>
+                </div>
+
+                <!-- Колонна 3: Банк -->
+                <div class="flex flex-col">
+                    <h4 class="text-[12px] font-bold text-gray-500 tracking-[0.1em] uppercase mb-5">Банк</h4>
+                    <ul class="flex flex-col gap-3.5 text-[15px] font-medium text-gray-200">
+                        <li><a href="#" class="hover:text-alfa-red transition">О банке</a></li>
+                        <li><a href="#" class="hover:text-alfa-red transition">Пресс-служба</a></li>
+                        <li><a href="#" class="hover:text-alfa-red transition">Вакансии</a></li>
+                        <li><a href="#" class="hover:text-alfa-red transition">Реквизиты</a></li>
+                        <li><a href="#" class="hover:text-alfa-red transition">Тарифы и документы</a></li>
+                        <li><a href="#" class="hover:text-alfa-red transition">Должникам и взыскателям</a></li>
+                        <li><a href="#" class="hover:text-alfa-red transition">Закупки</a></li>
+                    </ul>
+                </div>
+
+                <!-- Колонна 4: Поддержка -->
+                <div class="flex flex-col">
+                    <h4 class="text-[12px] font-bold text-gray-500 tracking-[0.1em] uppercase mb-5">Поддержка</h4>
+                    <ul class="flex flex-col gap-3.5 text-[15px] font-medium text-gray-200">
+                        <li><a href="#" class="hover:text-alfa-red transition">Обращение в банк</a></li>
+                        <li><a href="#" class="hover:text-alfa-red transition">Справочный центр</a></li>
+                        <li><a href="#" class="hover:text-alfa-red transition">Блог</a></li>
+                        <li><a href="#" class="hover:text-alfa-red transition">Безопасность</a></li>
+                        <li><a href="#" class="hover:text-alfa-red transition">Иностранным гражданам</a></li>
+                        <li><a href="#" class="hover:text-alfa-red transition">Карта сайта</a></li>
+                        <li><a href="#" class="hover:text-alfa-red transition">График работы</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Нижний ряд (Локация, Приложения, Языки, Соцсети) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pt-10 border-t border-gray-800/80">
+                <div>
+                    <h4 class="text-[11px] font-bold text-gray-500 tracking-[0.1em] uppercase mb-4">Местоположение</h4>
+                    <a href="#" class="inline-flex items-center gap-2.5 text-white hover:text-alfa-red transition font-bold text-[15px]">
+                        <i class="fa-regular fa-paper-plane text-lg"></i> Москва
+                    </a>
+                </div>
+                <div>
+                    <h4 class="text-[11px] font-bold text-gray-500 tracking-[0.1em] uppercase mb-4">Скачать приложение</h4>
+                    <a href="#" class="inline-flex items-center gap-3 group hover:opacity-80 transition">
+                        <div class="w-9 h-9 bg-[#2A2B2D] rounded-xl flex items-center justify-center font-bold text-white text-sm border border-gray-700 group-hover:bg-alfa-red transition-colors">
+                            А
+                        </div>
+                        <span class="text-[15px] text-gray-200 font-medium group-hover:text-white transition-colors">Альфа-Бизнес</span>
+                    </a>
+                </div>
+                <div>
+                    <h4 class="text-[11px] font-bold text-gray-500 tracking-[0.1em] uppercase mb-4">Для иностранных клиентов</h4>
+                    <div class="flex items-center gap-6">
+                        <a href="#" class="flex items-center gap-2 group hover:opacity-80 transition">
+                            <div class="w-7 h-7 rounded-full bg-red-600 flex items-center justify-center overflow-hidden border border-gray-700">
+                               <span class="text-[12px] leading-none">🇨🇳</span>
+                            </div>
+                            <span class="text-[15px] text-gray-200 font-medium group-hover:text-white transition">中文</span>
+                        </a>
+                        <a href="#" class="flex items-center gap-2 group hover:opacity-80 transition">
+                             <div class="w-7 h-7 rounded-full bg-blue-800 flex items-center justify-center overflow-hidden border border-gray-700 relative">
+                                <span class="text-[12px] leading-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">🇬🇧</span>
+                            </div>
+                            <span class="text-[15px] text-gray-200 font-medium group-hover:text-white transition">Eng</span>
+                        </a>
+                    </div>
+                </div>
+                <div>
+                    <h4 class="text-[11px] font-bold text-gray-500 tracking-[0.1em] uppercase mb-4">Наши соцсети</h4>
+                    <div class="flex items-center gap-3">
+                        <a href="#" class="w-10 h-10 bg-[#0088cc] rounded-full flex items-center justify-center text-white hover:-translate-y-1 hover:shadow-lg transition-transform text-lg shadow-sm">
+                            <i class="fa-brands fa-telegram"></i>
+                        </a>
+                        <a href="#" class="w-10 h-10 bg-[#2787F5] rounded-full flex items-center justify-center text-white hover:-translate-y-1 hover:shadow-lg transition-transform text-lg shadow-sm">
+                            <i class="fa-brands fa-vk"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Просмотр story -->
+    <div id="storyModal" class="fixed inset-0 z-[70] bg-alfa-dark/70 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-300 p-3 flex items-center justify-center" aria-hidden="true">
+        <article id="storyModalCard" class="w-full max-w-md min-h-[620px] rounded-[28px] shadow-2xl overflow-hidden relative flex flex-col text-white scale-95 transition-transform duration-300">
+            <div id="storyProgress" class="absolute top-3 left-3 right-3 flex gap-1 z-20"></div>
+            <button type="button" id="storyClose" class="absolute top-7 right-4 z-20 w-10 h-10 rounded-full bg-black/20 backdrop-blur text-white"><i class="fa-solid fa-xmark"></i></button>
+            <button type="button" id="storyPrev" class="absolute left-0 top-16 bottom-20 w-1/3 z-10" aria-label="Предыдущая story"></button>
+            <button type="button" id="storyNext" class="absolute right-0 top-16 bottom-20 w-1/3 z-10" aria-label="Следующая story"></button>
+            <div id="storyModalContent" class="relative z-0 flex-1 p-7 pt-16 flex flex-col justify-end"></div>
+        </article>
+    </div>
+
+    <!-- Создание story «Ищу партнёра» -->
+    <div id="collaborationModal" class="fixed inset-0 z-[75] bg-alfa-dark/50 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-300 p-3 flex items-center justify-center" aria-hidden="true">
+        <form id="collaborationForm" class="w-full max-w-xl bg-white rounded-[28px] shadow-2xl p-6 md:p-8 scale-95 transition-transform duration-300">
+            <div class="flex items-start justify-between gap-4"><div><div class="text-xs font-extrabold tracking-wider uppercase text-alfa-red">Новая story</div><h2 class="text-2xl font-bold mt-1">Найти партнёра</h2><p class="text-sm text-gray-500 mt-2">Запрос появится у совместимых бизнесов в Лиге.</p></div><button type="button" id="collaborationClose" class="w-10 h-10 rounded-full bg-gray-100"><i class="fa-solid fa-xmark"></i></button></div>
+            <div class="grid md:grid-cols-2 gap-4 mt-6">
+                <label class="text-sm font-bold md:col-span-2">Заголовок<input name="title" required minlength="3" maxlength="120" placeholder="Ищу партнёра для совместной акции" class="mt-2 w-full rounded-xl border border-gray-200 p-3 font-normal"></label>
+                <label class="text-sm font-bold md:col-span-2">Коротко о запросе<textarea name="body" required minlength="10" maxlength="1000" placeholder="Что хотите запустить и на какой срок" class="mt-2 w-full rounded-xl border border-gray-200 p-3 font-normal"></textarea></label>
+                <label class="text-sm font-bold">Что предлагаете<input name="offer" required placeholder="Аудитория, площадка, продукт" class="mt-2 w-full rounded-xl border border-gray-200 p-3 font-normal"></label>
+                <label class="text-sm font-bold">Кого ищете<input name="looking_for" required placeholder="Тип партнёра" class="mt-2 w-full rounded-xl border border-gray-200 p-3 font-normal"></label>
+            </div>
+            <div class="mt-4"><div class="text-sm font-bold">Показывать отраслям</div><div class="flex flex-wrap gap-3 mt-2 text-sm"><label><input type="checkbox" name="target_kinds" value="horeca" class="accent-red-600"> HoReCa</label><label><input type="checkbox" name="target_kinds" value="ecommerce" class="accent-red-600"> E-commerce</label><label><input type="checkbox" name="target_kinds" value="beauty" class="accent-red-600"> Beauty</label></div></div>
+            <div id="collaborationError" class="text-sm text-red-600 mt-3"></div>
+            <button type="submit" class="mt-5 w-full py-3.5 rounded-xl bg-alfa-red text-white font-bold">Опубликовать story</button>
+        </form>
+    </div>
+
+    <!-- Модальное окно с промокодом -->
+    <div id="promoModal" class="fixed inset-0 z-50 bg-alfa-dark/40 backdrop-blur-sm flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <div class="bg-white rounded-[24px] p-6 w-[90%] max-w-sm shadow-2xl transform scale-95 transition-transform duration-300 relative" id="promoModalContent">
+
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold">Информация о призе</h3>
+                <button onclick="closePromoModal()" class="w-8 h-8 flex items-center justify-center bg-gray-100 rounded-full text-gray-500 hover:text-alfa-red hover:bg-red-50 transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="flex items-center gap-4 mb-6 p-4 rounded-xl bg-gray-50 border border-gray-100" id="promoPrizeInfo">
+                <!-- Контент заполняется из JS -->
+            </div>
+
+            <div class="mb-6">
+                <p class="text-sm text-gray-500 mb-2 font-medium">Ваш уникальный промокод:</p>
+                <div class="flex items-center justify-between bg-white border-2 border-gray-100 rounded-xl p-3 shadow-inner">
+                    <span class="font-mono font-bold tracking-widest text-lg text-alfa-dark" id="promoCodeText">ALFA-XXXX</span>
+                    <button onclick="copyPromoCode()" class="w-10 h-10 flex items-center justify-center text-alfa-red bg-red-50 rounded-lg hover:bg-alfa-red hover:text-white transition shadow-sm" title="Скопировать">
+                        <i class="fa-regular fa-copy text-lg"></i>
+                    </button>
+                </div>
+                <p class="text-xs text-green-600 font-bold mt-2 text-center h-4 transition-opacity duration-300 opacity-0" id="copySuccessMsg">
+                    <i class="fa-solid fa-check mr-1"></i> Скопировано в буфер обмена!
+                </p>
+            </div>
+
+            <div class="bg-blue-50 p-3 rounded-xl flex items-start gap-3 mb-6 border border-blue-100">
+                <i class="fa-solid fa-circle-info text-blue-500 mt-0.5"></i>
+                <p class="text-xs text-blue-900 leading-relaxed">
+                    Скопируйте код и введите его в разделе «Бонусы» в приложении Альфа-Банка, либо продиктуйте личному менеджеру.
+                </p>
+            </div>
+
+            <button onclick="closePromoModal()" class="w-full py-3 bg-alfa-red text-white font-bold rounded-xl hover:bg-red-600 transition shadow-[0_4px_12px_rgba(239,49,36,0.3)] hover:-translate-y-0.5">
+                Отлично, спасибо!
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- ДАННЫЕ И СОСТОЯНИЯ ---
+        const prizesData = [
+            { id: 1, icon: '📨', text: 'Реклама на неделю', weight: 3, tier: 4 },
+            { id: 2, icon: '🎓', text: 'Бизнес-курсы', sub: '1 любой блок', weight: 20, tier: 1 },
+            { id: 3, icon: '🛡️', text: 'Скидка на страховку', weight: 15, tier: 2 },
+            { id: 4, icon: '📈', text: 'Повышенный кэшбек', sub: 'на месяц', weight: 8, tier: 2 },
+            { id: 5, icon: '📅', text: 'Бесплатный эквайринг',sub: 'на месяц', weight: 0.5, tier: 5 },
+            { id: 6, icon: '<i class="fa-solid fa-cash-register"></i>', text: 'Скин терминала', sub: 'эксклюзив', weight: 4, tier: 4 },
+            { id: 7, icon: '📈', text: 'Аналитика конкурентов', weight: 3, tier: 4 },
+            { id: 8, icon: '<span class="font-bold font-sans text-alfa-red bg-white rounded-full w-6 h-6 inline-flex items-center justify-center text-sm shadow-sm">А</span>', text: 'Бизнес-стикер', sub: 'на кассу', weight: 5, tier: 3 },
+            { id: 9, icon: '🐱', text: 'Кастомизация профиля', sub: 'в топе', weight: 5, tier: 3 },
+            { id: 10, icon: '💎', text: '100 000 ₽ на счет', sub: 'на развитие дела', weight: 0.5, tier: 5 }
+        ];
+
+        let wonPrizes = [
+            { ...prizesData[0], date: 'Сегодня' },
+            { ...prizesData[7], date: 'Вчера' }
+        ];
+
+        // --- БЕСШОВНАЯ ЛОГИКА РУЛЕТКИ ---
+        const spinBtn = document.getElementById('spinBtn');
+        const track = document.getElementById('rouletteTrack');
+        const winMessage = document.getElementById('winMessage');
+
+        let isSpinning = false;
+        let isIdle = true;
+        let lastWonPrize = null;
+        let targetIndexGlobal = 0;
+
+        // Строгая математика на основе размеров Tailwind-классов (h-[90px] + gap-4(16px))
+        const ITEM_HEIGHT = 90;
+        const ITEM_GAP = 16;
+        const STRIDE = ITEM_HEIGHT + ITEM_GAP; // 106px - точный размер одного шага
+        const CYCLE_LENGTH = prizesData.length; // 10 элементов
+        const CYCLE_HEIGHT = CYCLE_LENGTH * STRIDE; // 1060px - точная высота одного цикла
+        const CONTAINER_HEIGHT = 500;
+        const BASE_OFFSET = (CONTAINER_HEIGHT / 2) - (ITEM_HEIGHT / 2); // 205px - точка центровки
+
+        const TOTAL_CYCLES = 50; // Генерируем 500 лотов (хватит для кручения без пустот)
+        const START_CYCLE = 20;  // Начинаем с 20-го цикла, чтобы сверху всегда были сотни элементов
+
+        let currentY = 0;
+        let targetY = 0;
+
+        function getTierStyle(tier) {
+            switch(tier) {
+                case 1: return { wrap: 'bg-gray-100 text-gray-600', icon: 'bg-white text-gray-500' };
+                case 2: return { wrap: 'bg-[#FFEBEA] text-alfa-red border border-red-100', icon: 'bg-white text-alfa-red' };
+                case 3: return { wrap: 'bg-red-400 text-white shadow-md', icon: 'bg-white text-red-500' };
+                case 4: return { wrap: 'bg-red-500 text-white shadow-lg', icon: 'bg-white text-red-600' };
+                case 5: return { wrap: 'bg-alfa-red text-white shadow-red-glow font-bold border border-red-400 ring-2 ring-yellow-400/50', icon: 'bg-white text-alfa-red shadow-md' };
+                default: return { wrap: 'bg-gray-100', icon: 'bg-white' };
+            }
+        }
+
+        function initRoulette() {
+            track.innerHTML = '';
+            for (let i = 0; i < TOTAL_CYCLES; i++) {
+                prizesData.forEach((prize) => {
+                    const styles = getTierStyle(prize.tier);
+                    const item = document.createElement('div');
+                    item.className = `prize-item rounded-[20px] p-4 flex items-center gap-4 h-[90px] shrink-0 transition-all duration-300 ${styles.wrap}`;
+                    item.innerHTML = `
+                        <div class="w-14 h-14 rounded-xl flex items-center justify-center text-3xl shrink-0 ${styles.icon} shadow-sm">${prize.icon}</div>
+                        <div class="flex flex-col justify-center overflow-hidden">
+                            <span class="text-lg leading-tight truncate w-full ${prize.tier >= 5 ? 'font-black uppercase tracking-wide' : 'font-semibold'}">${prize.text}</span>
+                            ${prize.sub ? `<span class="text-xs opacity-90 truncate">${prize.sub}</span>` : ''}
+                        </div>
+                    `;
+                    track.appendChild(item);
+                });
+            }
+
+            // Устанавливаем положение строго на 20-й цикл, чтобы пустота (верх контейнера) была недостижима
+            currentY = BASE_OFFSET - (START_CYCLE * CYCLE_HEIGHT);
+            track.style.transition = 'none';
+            track.style.transform = `translateY(${currentY}px)`;
+
+            renderWonPrizes();
+            requestAnimationFrame(idleLoop);
+        }
+
+        function idleLoop() {
+            if (isIdle) {
+                currentY -= 0.6; // Скорость режима ожидания
+
+                // Как только мы проехали ровно один полный цикл (10 элементов) вперед
+                const limitY = BASE_OFFSET - ((START_CYCLE + 1) * CYCLE_HEIGHT);
+                if (currentY <= limitY) {
+                    // Незаметно перескакиваем ровно на один цикл назад (телепортация пиксель-в-пиксель)
+                    currentY += CYCLE_HEIGHT;
+                }
+                track.style.transform = `translateY(${currentY}px)`;
+            }
+            requestAnimationFrame(idleLoop);
+        }
+
+        function updateActiveItem(activeIndex) {
+            const items = document.querySelectorAll('.prize-item');
+            items.forEach((item, index) => {
+                if (index === activeIndex) item.classList.add('active');
+                else item.classList.remove('active');
+            });
+        }
+
+        function getRandomPrizeIndex() {
+            const totalWeight = prizesData.reduce((sum, item) => sum + item.weight, 0);
+            let random = Math.random() * totalWeight;
+            for (let i = 0; i < prizesData.length; i++) {
+                if (random < prizesData[i].weight) return i;
+                random -= prizesData[i].weight;
+            }
+            return 0;
+        }
+
+        spinBtn.addEventListener('click', () => {
+            if (isSpinning) return;
+            isSpinning = true;
+            isIdle = false;
+
+            spinBtn.textContent = "Крутим барабан...";
+            spinBtn.classList.add('opacity-70', 'cursor-not-allowed', 'from-gray-500', 'to-gray-700');
+            spinBtn.classList.remove('hover:scale-[1.02]', 'hover:shadow-[0_12px_25px_rgba(239,49,36,0.4)]', 'from-alfa-red', 'to-[#d02419]');
+
+            const items = document.querySelectorAll('.prize-item');
+            items.forEach(item => item.classList.remove('active'));
+
+            const winningPrizeIndex = getRandomPrizeIndex();
+            lastWonPrize = prizesData[winningPrizeIndex];
+
+            // Крутим вперед на 10 циклов от начальной позиции
+            const targetCycle = START_CYCLE + 10;
+            targetIndexGlobal = (targetCycle * CYCLE_LENGTH) + winningPrizeIndex;
+
+            // Точный пиксельный расчет до целевого приза
+            targetY = BASE_OFFSET - (targetIndexGlobal * STRIDE);
+
+            track.style.transition = 'transform 5s cubic-bezier(0.15, 0.85, 0.15, 1)';
+            track.style.transform = `translateY(${targetY}px)`;
+
+            setTimeout(() => {
+                updateActiveItem(targetIndexGlobal);
+
+                const styles = getTierStyle(lastWonPrize.tier);
+                document.getElementById('winIcon').innerHTML = lastWonPrize.icon;
+                document.getElementById('winTitle').innerText = lastWonPrize.text;
+                document.getElementById('winSub').innerText = lastWonPrize.sub || '';
+
+                const winCard = document.getElementById('winCard');
+                winCard.className = `p-6 rounded-2xl w-full text-center shadow-lg mb-8 transform scale-110 ${styles.wrap}`;
+
+                setTimeout(() => {
+                    winMessage.classList.remove('opacity-0', 'pointer-events-none');
+                }, 600);
+
+            }, 5000);
+        });
+
+        function resetRoulette() {
+            winMessage.classList.add('opacity-0', 'pointer-events-none');
+
+            if(lastWonPrize) {
+                wonPrizes.unshift({ ...lastWonPrize, date: 'Только что' });
+                renderWonPrizes();
+                lastWonPrize = null;
+            }
+
+            const items = document.querySelectorAll('.prize-item');
+            items.forEach(item => item.classList.remove('active'));
+
+            setTimeout(() => {
+                isSpinning = false;
+                spinBtn.textContent = "Крутить еще раз!";
+                spinBtn.classList.remove('opacity-70', 'cursor-not-allowed', 'from-gray-500', 'to-gray-700');
+                spinBtn.classList.add('hover:scale-[1.02]', 'hover:shadow-[0_12px_25px_rgba(239,49,36,0.4)]', 'from-alfa-red', 'to-[#d02419]');
+
+                // БЕСШОВНЫЙ СБРОС (ТЕЛЕПОРТ):
+                // Вычисляем, какой по счету (от 0 до 9) был выигранный лот.
+                const winningPrizeIndex = targetIndexGlobal % CYCLE_LENGTH;
+
+                // Ставим рулетку обратно на START_CYCLE на абсолютно тот же по виду лот,
+                // поэтому визуально позиция не меняется ни на миллиметр.
+                currentY = BASE_OFFSET - (START_CYCLE * CYCLE_HEIGHT) - (winningPrizeIndex * STRIDE);
+
+                // Отключаем плавность, чтобы телепорт был моментальным
+                track.style.transition = 'none';
+                track.style.transform = `translateY(${currentY}px)`;
+
+                // Принудительно заставляем браузер применить координаты до возврата к анимации
+                void track.offsetHeight;
+
+                // Запускаем гладкую прокрутку ожидания
+                isIdle = true;
+            }, 300);
+        }
+
+        // --- ЛОГИКА ОКНА ВЫИГРАННЫХ ПРИЗОВ И ПРОМОКОДОВ ---
+        function renderWonPrizes() {
+            const list = document.getElementById('wonPrizesList');
+            const badge = document.getElementById('prizesCountBadge');
+
+            badge.innerText = `${wonPrizes.length} приза`;
+            list.innerHTML = '';
+
+            if(wonPrizes.length === 0) {
+                list.innerHTML = '<div class="text-center text-gray-400 text-sm mt-10">Вы пока ничего не выиграли.<br>Крутите рулетку!</div>';
+                return;
+            }
+
+            wonPrizes.forEach((prize) => {
+                const styles = getTierStyle(prize.tier);
+                const item = document.createElement('div');
+
+                item.className = 'flex items-center gap-3 p-3 rounded-xl hover:bg-gray-50 transition cursor-pointer border border-gray-100 bg-white shadow-sm card-hover shrink-0';
+                item.onclick = () => openPromoModal(prize);
+
+                item.innerHTML = `
+                    <div class="w-12 h-12 rounded-lg flex items-center justify-center text-xl shrink-0 ${styles.icon} shadow-sm border border-gray-100/50">${prize.icon}</div>
+                    <div class="flex flex-col flex-1 overflow-hidden">
+                        <span class="text-sm font-bold text-gray-800 truncate leading-tight mb-0.5">${prize.text}</span>
+                        <span class="text-[10px] text-gray-500 font-medium">${prize.date} • ${prize.sub ? prize.sub : 'Готов к активации'}</span>
+                    </div>
+                    <div class="text-gray-300 text-xs shrink-0 flex items-center justify-center w-6 h-6 rounded-full group-hover:bg-red-50 group-hover:text-alfa-red transition">
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function openPromoModal(prize) {
+            const modal = document.getElementById('promoModal');
+            const modalContent = document.getElementById('promoModalContent');
+            const prizeInfo = document.getElementById('promoPrizeInfo');
+            const promoCodeText = document.getElementById('promoCodeText');
+
+            document.getElementById('copySuccessMsg').classList.remove('opacity-100');
+            document.getElementById('copySuccessMsg').classList.add('opacity-0');
+
+            const styles = getTierStyle(prize.tier);
+            prizeInfo.innerHTML = `
+                <div class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0 ${styles.icon} shadow-sm border border-gray-100">${prize.icon}</div>
+                <div class="flex flex-col overflow-hidden">
+                    <span class="text-sm font-bold text-gray-900 leading-tight truncate">${prize.text}</span>
+                    <span class="text-xs text-gray-500">${prize.sub || 'Подарок от Альфа-лиги'}</span>
+                </div>
+            `;
+
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+            let code = 'ALFA-';
+            for(let i=0; i<6; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
+            promoCodeText.innerText = code;
+
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            setTimeout(() => {
+                modalContent.classList.remove('scale-95');
+                modalContent.classList.add('scale-100');
+            }, 10);
+        }
+
+        function closePromoModal() {
+            const modal = document.getElementById('promoModal');
+            const modalContent = document.getElementById('promoModalContent');
+
+            modalContent.classList.remove('scale-100');
+            modalContent.classList.add('scale-95');
+
+            setTimeout(() => {
+                modal.classList.add('opacity-0', 'pointer-events-none');
+            }, 200);
+        }
+
+        function copyPromoCode() {
+            const code = document.getElementById('promoCodeText').innerText;
+            navigator.clipboard.writeText(code).then(() => {
+                const msg = document.getElementById('copySuccessMsg');
+                msg.classList.remove('opacity-0');
+                msg.classList.add('opacity-100');
+
+                setTimeout(() => {
+                    msg.classList.remove('opacity-100');
+                    msg.classList.add('opacity-0');
+                }, 2000);
+            });
+        }
+
+        // --- ЛОГИКА ДЛЯ ЧАТА ЛИГИ ---
+        const leagueChatInput = document.getElementById('leagueChatInput');
+        const leagueChatMessages = document.getElementById('leagueChatMessages');
+
+        leagueChatInput.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') sendLeagueMessage();
+        });
+
+        function sendLeagueMessage() {
+            const text = leagueChatInput.value.trim();
+            if (!text) return;
+
+            const msgWrapper = document.createElement('div');
+            msgWrapper.className = 'flex gap-2 self-end flex-row-reverse w-full';
+            msgWrapper.style.animation = 'fadeInMsg 0.3s ease-out forwards';
+
+            const avatar = document.createElement('div');
+            avatar.className = 'w-7 h-7 bg-alfa-lightRed rounded-full flex items-center justify-center text-alfa-red text-[10px] font-bold shrink-0 mt-1 border border-red-100 shadow-sm';
+            avatar.textContent = 'А';
+            const bubble = document.createElement('div');
+            bubble.className = 'bg-alfa-red text-white px-3 py-2 rounded-2xl rounded-tr-sm shadow-md max-w-[85%]';
+            const paragraph = document.createElement('p');
+            paragraph.className = 'text-xs leading-relaxed';
+            paragraph.textContent = text;
+            bubble.appendChild(paragraph);
+            msgWrapper.append(avatar, bubble);
+
+            leagueChatMessages.appendChild(msgWrapper);
+            leagueChatInput.value = '';
+            leagueChatMessages.scrollTo({ top: leagueChatMessages.scrollHeight, behavior: 'smooth' });
+
+        }
+
+        // ЗАПУСК РУЛЕТКИ
+        initRoulette();
+
+    </script>
+    <script src="alfa-api.js"></script>
+    <script src="alfa-tour.js"></script>
+    <script src="alfa-dashboard.js"></script>
+    <script src="alfa-league.js"></script>
+</body>
+</html>

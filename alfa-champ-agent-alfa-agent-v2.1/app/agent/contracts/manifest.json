@@ -1,0 +1,10 @@
+{
+  "protocol_version": "alfa-agent-v2.1",
+  "action_schema_version": "action-registry-v2.1",
+  "contract_hash": "473445f408c2c383256054ae881f86992d9b15b2eec7cec2951169a8f8cc4276",
+  "supported_industries": [
+    "horeca",
+    "beauty",
+    "ecommerce"
+  ]
+}

@@ -1,0 +1,321 @@
+{
+  "$defs": {
+    "CandidateParameters": {
+      "additionalProperties": false,
+      "properties": {
+        "discount_pct": {
+          "anyOf": [
+            {
+              "maximum": 95,
+              "minimum": -50,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Discount Pct"
+        },
+        "bonus_pct": {
+          "anyOf": [
+            {
+              "maximum": 50,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bonus Pct"
+        },
+        "ad_budget": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ad Budget"
+        },
+        "price_change_pct": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": -50,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Price Change Pct"
+        },
+        "opening_hour": {
+          "anyOf": [
+            {
+              "maximum": 23,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Opening Hour"
+        },
+        "closing_hour": {
+          "anyOf": [
+            {
+              "maximum": 23,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Closing Hour"
+        },
+        "bundle_discount_pct": {
+          "anyOf": [
+            {
+              "maximum": 50,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bundle Discount Pct"
+        },
+        "production_reduction_pct": {
+          "anyOf": [
+            {
+              "maximum": 50,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Production Reduction Pct"
+        },
+        "inventory_discount_pct": {
+          "anyOf": [
+            {
+              "maximum": 50,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Inventory Discount Pct"
+        },
+        "stock_age_days": {
+          "anyOf": [
+            {
+              "maximum": 365,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stock Age Days"
+        },
+        "reminder_hours": {
+          "anyOf": [
+            {
+              "maximum": 168,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reminder Hours"
+        },
+        "prepayment_pct": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Prepayment Pct"
+        },
+        "target_hours": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Target Hours",
+          "type": "array"
+        }
+      },
+      "title": "CandidateParameters",
+      "type": "object"
+    },
+    "CandidateProposal": {
+      "additionalProperties": false,
+      "properties": {
+        "action_id": {
+          "maxLength": 80,
+          "minLength": 3,
+          "title": "Action Id",
+          "type": "string"
+        },
+        "recommendation_type": {
+          "$ref": "#/$defs/RecommendationType"
+        },
+        "parameters": {
+          "$ref": "#/$defs/CandidateParameters"
+        },
+        "budget": {
+          "maximum": 10000000,
+          "minimum": 0,
+          "title": "Budget",
+          "type": "number"
+        },
+        "duration_days": {
+          "maximum": 30,
+          "minimum": 3,
+          "title": "Duration Days",
+          "type": "integer"
+        },
+        "title": {
+          "maxLength": 120,
+          "minLength": 5,
+          "title": "Title",
+          "type": "string"
+        },
+        "hypothesis": {
+          "maxLength": 420,
+          "minLength": 10,
+          "title": "Hypothesis",
+          "type": "string"
+        },
+        "rationale": {
+          "maxLength": 700,
+          "minLength": 10,
+          "title": "Rationale",
+          "type": "string"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 5,
+          "minItems": 1,
+          "title": "Evidence Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "action_id",
+        "recommendation_type",
+        "parameters",
+        "budget",
+        "duration_days",
+        "title",
+        "hypothesis",
+        "rationale",
+        "evidence_ids"
+      ],
+      "title": "CandidateProposal",
+      "type": "object"
+    },
+    "ProposeStatus": {
+      "enum": [
+        "READY",
+        "NEEDS_DATA",
+        "NO_CANDIDATES"
+      ],
+      "title": "ProposeStatus",
+      "type": "string"
+    },
+    "RecommendationType": {
+      "enum": [
+        "GROWTH",
+        "LEARNING_TEST"
+      ],
+      "title": "RecommendationType",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "protocol_version": {
+      "const": "alfa-agent-v2.1",
+      "default": "alfa-agent-v2.1",
+      "title": "Protocol Version",
+      "type": "string"
+    },
+    "task": {
+      "const": "PROPOSE",
+      "default": "PROPOSE",
+      "title": "Task",
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/ProposeStatus"
+    },
+    "candidates": {
+      "items": {
+        "$ref": "#/$defs/CandidateProposal"
+      },
+      "maxItems": 3,
+      "title": "Candidates",
+      "type": "array"
+    },
+    "needs_clarification": {
+      "default": false,
+      "title": "Needs Clarification",
+      "type": "boolean"
+    },
+    "clarifying_question": {
+      "anyOf": [
+        {
+          "maxLength": 240,
+          "minLength": 5,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Clarifying Question"
+    }
+  },
+  "required": [
+    "status"
+  ],
+  "title": "ProposeOutput",
+  "type": "object"
+}
